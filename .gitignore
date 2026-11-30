@@ -9,6 +9,7 @@
 /database/
 /resource/
 /uploads/
+/testTemp/
 
 .DS_Store
 
