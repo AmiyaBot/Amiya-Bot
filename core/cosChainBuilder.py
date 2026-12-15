@@ -1,4 +1,5 @@
 import os
+import re
 import logging
 import asyncio
 
@@ -17,11 +18,25 @@ class COSQQGroupChainBuilder(QQGroupChainBuilder):
         self.cos_caches = {}
 
         if cos_config.secret_id and cos_config.secret_key:
+            # 必须显式指定 bucket：COSUploader 默认取 list_buckets() 的第一个桶，
+            # 账号下新增其他项目的桶后会取错，导致 NoSuchBucket。
+            bucket, region = self._parse_domain()
             self.cos = COSUploader(
                 cos_config.secret_id,
                 cos_config.secret_key,
+                region=region,
+                bucket=bucket,
                 logger_level=logging.NOTSET,
             )
+
+    @staticmethod
+    def _parse_domain():
+        # 从 https://<bucket>.cos.<region>.myqcloud.com 解析 bucket 与 region
+        host = cos_config.domain.split('://')[-1].split('/')[0]
+        bucket = host.split('.')[0]
+        m = re.search(r'[.]cos[.]([a-z0-9-]+)[.]myqcloud[.]com$', host)
+        region = m.group(1) if m else 'ap-guangzhou'
+        return bucket, region
 
     @property
     def domain(self):
